@@ -1,0 +1,729 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Personal Finance Advisor</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+  :root{
+    --primary: #1e40af;
+    --primary-light: #3b82f6;
+    --bg: #f8fafc;
+    --card-bg: #ffffff;
+    --border: rgba(0,0,0,0.08);
+    --accent: #f59e0b;
+    --danger: #ef4444;
+    --text: #0f172a;
+    --muted: #64748b;
+    --radius: 12px;
+    --maxw: 1024px;
+    --pad: 20px;
+    font-family: 'Inter', system-ui, sans-serif;
+  }
+
+  body{
+    margin:0;
+    background:
+      radial-gradient(800px 380px at 8% 12%, rgba(30,64,175,0.05), transparent),
+      radial-gradient(700px 320px at 92% 78%, rgba(59,130,246,0.04), transparent),
+      var(--bg);
+    color: var(--text);
+    display: flex;
+    justify-content: center;
+    padding: 32px;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    min-height: 100vh;
+    scroll-behavior: smooth;
+  }
+
+  .app{ width: 100%; max-width: var(--maxw); }
+
+  /* HERO */
+  .hero{
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; margin-bottom: 24px;
+  }
+  .hero-left{
+    background: linear-gradient(135deg, rgba(30,64,175,0.08), rgba(30,64,175,0.03));
+    border-radius: var(--radius); padding: 24px; border: 1px solid rgba(30,64,175,0.1);
+    box-shadow: 0 4px 20px rgba(30,64,175,0.06); flex: 1;
+  }
+  .hero-title{ font-size: 28px; font-weight: 700; color: var(--primary); margin: 0 0 8px 0; line-height: 1.2; }
+  .hero-sub{ margin: 0; font-size: 16px; color: var(--muted); font-weight: 500; line-height: 1.5; }
+  .brand-tag{ border-left: 3px solid var(--accent); padding-left: 16px; font-size: 14px; color: var(--muted); margin-top: 16px; font-weight: 500; }
+
+  /* CARD base and reveal animation */
+  .card{
+    background: var(--card-bg); border-radius: var(--radius); padding: var(--pad); margin-bottom: 20px;
+    border: 1px solid var(--border); box-shadow: 0 1px 3px rgba(0,0,0,0.1), 0 4px 12px rgba(0,0,0,0.05);
+    opacity: 0; transform: translateY(16px); transition: opacity 0.5s ease, transform 0.5s ease;
+    will-change: transform, opacity;
+  }
+  .card.in-view{ opacity: 1; transform: translateY(0); }
+  .card.accent{ position: relative; padding-left: 48px; background: linear-gradient(135deg, rgba(245,158,11,0.05), transparent); }
+  .card.accent:before{
+    content: ""; position: absolute; left: 20px; top: 20px; bottom: 20px; width: 4px; border-radius: 2px;
+    background: linear-gradient(180deg, var(--accent), rgba(245,158,11,0.6));
+  }
+
+  h3{ font-size: 18px; font-weight: 600; color: var(--primary); margin: 0 0 16px 0; }
+  label{ display: block; font-size: 14px; font-weight: 500; color: var(--muted); margin-bottom: 6px; }
+  input, textarea, select{
+    width: 100%; padding: 12px 14px; border-radius: 8px; border: 1px solid #e2e8f0;
+    background: #fff; font-size: 15px; transition: all 0.2s ease; color: var(--text);
+    box-sizing: border-box;
+  }
+  input:focus, textarea:focus, select:focus{ outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(30,64,175,0.1); transform: translateY(-1px); }
+  textarea{ min-height: 100px; resize: vertical; line-height: 1.5; }
+
+  .row{ display: flex; gap: 16px; }
+  .col{ flex: 1; min-width: 0; }
+  .col-2{ display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .muted{ color: var(--muted); font-size: 13px; }
+  .small{ font-size: 13px; color: var(--muted); }
+
+  .list-item{
+    display: flex; gap: 12px; align-items: center; background: linear-gradient(135deg, #fff, #f8fafc);
+    border: 1px solid #e2e8f0; padding: 12px 14px; border-radius: 8px; margin-bottom: 12px; justify-content: space-between;
+  }
+  .li-icon{ width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center;
+    color: white; font-weight: 600; font-size: 14px; background: linear-gradient(135deg, var(--primary), var(--primary-light));
+    box-shadow: 0 2px 8px rgba(30,64,175,0.2);
+  }
+  .list-meta{ display: flex; flex-direction: column; flex: 1; }
+  .list-amount{ font-weight: 600; color: var(--text); text-align: right; }
+
+  .btn-primary{
+    background: linear-gradient(135deg, var(--primary), var(--primary-light)); color: white; padding: 12px 20px; border-radius: 8px;
+    border: none; font-weight: 600; cursor: pointer; box-shadow: 0 2px 8px rgba(30,64,175,0.2); transition: all 0.2s ease;
+  }
+  .btn-primary:hover{ transform: translateY(-1px); box-shadow: 0 4px 12px rgba(30,64,175,0.3); }
+  .btn-ghost{ background: transparent; border: 1px solid #e2e8f0; padding: 10px 14px; border-radius: 8px; cursor: pointer; color: var(--primary); font-weight: 500; transition: all 0.2s ease; }
+  .btn-ghost:hover{ background: rgba(30,64,175,0.05); border-color: var(--primary); }
+  .add-btn{ background: #f8fafc; border: 1px dashed #cbd5e1; padding: 10px 14px; border-radius: 8px; cursor: pointer; color: var(--muted); font-weight: 500; transition: all 0.2s ease; }
+  .add-btn:hover{ border-color: var(--accent); background: rgba(245,158,11,0.05); }
+  .remove-btn{ background: transparent; border: 1px solid rgba(239,68,68,0.2); color: var(--danger); padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 12px; transition: all 0.2s ease; }
+  .remove-btn:hover{ background: rgba(239,68,68,0.1); border-color: var(--danger); }
+
+  #resultCard{ font-size: 15px; line-height: 1.6; padding: 20px; border-radius: 8px; border: 1px solid #e2e8f0;
+    background: linear-gradient(135deg, #fff, #f8fafc); white-space: pre-wrap; min-height: 140px; }
+
+  .generate-wrap{ margin-top: 20px; display: flex; justify-content: space-between; align-items: center; }
+  .generate-note{ flex: 1; }
+  .generate-note h4{ margin: 0 0 4px 0; color: var(--primary); font-size: 15px; font-weight: 600; }
+  .generate-note .small{ margin: 0; }
+
+  .spinner{ width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.3); border-top-color: white;
+    animation: spin 1s linear infinite; display: inline-block; margin-right: 8px; } @keyframes spin{ to{ transform: rotate(360deg); } }
+
+  .divider{ height: 1px; background: linear-gradient(90deg, transparent, #e2e8f0, transparent); margin: 16px 0; }
+
+  footer{ margin-top: 16px; text-align: center; color: var(--muted); font-size: 12px; }
+
+  .expander{ margin-top: 16px; border-top: 1px solid #e2e8f0; padding-top: 16px; }
+  .expander .row-opts{ display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip{ background: #f8fafc; border: 1px solid #e2e8f0; padding: 8px 12px; border-radius: 20px; cursor: pointer; font-weight: 500; font-size: 13px; transition: all 0.2s ease; }
+  .chip:hover{ background: rgba(30,64,175,0.05); border-color: var(--primary); }
+  .chip.active{ border-color: var(--accent); background: rgba(245,158,11,0.1); box-shadow: 0 2px 8px rgba(245,158,11,0.15); }
+
+  .chat-box{ border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; margin-top: 12px; background: #f8fafc; }
+  .messages{ max-height: 240px; overflow: auto; padding: 8px; display: flex; flex-direction: column; gap: 8px; }
+  .msg.user{ align-self: flex-end; background: linear-gradient(135deg, #eff6ff, #dbeafe); padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(30,64,175,0.1); max-width: 80%; }
+  .msg.advisor{ align-self: flex-start; background: linear-gradient(135deg, #fff, #fef3c7); padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(245,158,11,0.2); max-width: 80%; }
+  .chat-input{ display: flex; gap: 8px; margin-top: 8px; }
+  .chat-input input{ flex: 1; padding: 10px 12px; border-radius: 8px; border: 1px solid #e2e8f0; }
+
+  .action-list{ display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+  .action-step{ background: #f8fafc; padding: 12px; border-radius: 8px; border: 1px solid #e2e8f0; }
+  .action-step strong{ display: block; margin-bottom: 8px; color: var(--primary); font-size: 14px; }
+  .action-step ul{ margin: 0; padding-left: 16px; }
+  .action-step li{ margin-bottom: 4px; font-size: 14px; }
+
+  @media (max-width: 768px){
+    body { padding: 20px; }
+    .hero { flex-direction: column; gap: 16px; }
+    .hero-title { font-size: 24px; }
+    .row, .col-2 { flex-direction: column; gap: 12px; display: block; }
+    .action-list { grid-template-columns: 1fr; }
+    .generate-wrap { flex-direction: column; align-items: stretch; gap: 12px; }
+  }
+</style>
+</head>
+<body>
+  <div class="app">
+    <!-- HERO -->
+    <div class="hero">
+      <div class="hero-left card in-view">
+        <h1 class="hero-title">Personal Finance Advisor</h1>
+        <p class="hero-sub">Comprehensive financial planning & personalized investment guidance for everyone.</p>
+        <div class="brand-tag">Personal Advisory • Tailored Plans</div>
+        <div style="color: var(--accent); font-weight: 600; margin-top: 8px; font-size: 14px;">Trusted • Accessible • Empowering</div>
+      </div>
+    </div>
+
+    <!-- PROFILE -->
+    <section class="card accent in-view">
+      <h3>👤 Your Profile</h3>
+      <div class="row">
+        <div class="col">
+          <label>Age</label>
+          <input id="age" type="number" value="28" min="18" />
+        </div>
+        <div class="col">
+          <label>Marital Status</label>
+          <select id="marital"><option>Single</option><option>Married</option><option>Divorced</option><option>Other</option></select>
+        </div>
+        <div class="col">
+          <label>Number of Children</label>
+          <input id="children" type="number" value="0" min="0" />
+        </div>
+      </div>
+    </section>
+
+    <!-- INCOME -->
+    <section class="card in-view">
+      <h3>💰 Income</h3>
+      <div class="col-2">
+        <div>
+          <label>Monthly Salary (₹)</label>
+          <input id="salaryManual" type="number" value="50000" min="0" />
+        </div>
+        <div>
+          <label>Upload Salary Slip (PDF)</label>
+          <input id="salaryFile" type="file" accept="application/pdf" />
+          <div class="small">Optional — auto-extracts salary details</div>
+        </div>
+      </div>
+
+      <h4 style="margin: 16px 0 8px 0; color: var(--muted); font-size: 15px; font-weight: 500;">Other Incomes</h4>
+      <div id="otherIncomesList"></div>
+      <div class="row" style="margin-top: 8px;">
+        <input id="otherIncomeName" placeholder="e.g., Freelance, Rent" style="flex: 1;" type="text"/>
+        <input id="otherIncomeAmount" placeholder="Amount (₹)" type="number" style="width: 120px;" />
+        <button id="addIncomeBtn" class="add-btn" style="width: auto; white-space: nowrap;">+ Add</button>
+      </div>
+    </section>
+
+    <!-- EXPENSES -->
+    <section class="card in-view">
+      <h3>💸 Monthly Expenses</h3>
+      <div id="expensesList"></div>
+      <div class="row" style="margin-top: 8px;">
+        <input id="expenseName" placeholder="e.g., Rent, Groceries" style="flex: 1;" type="text"/>
+        <input id="expenseAmount" placeholder="Amount (₹)" type="number" style="width: 120px;" />
+        <button id="addExpenseBtn" class="add-btn" style="width: auto; white-space: nowrap;">+ Add</button>
+      </div>
+      <div class="small" style="margin-top: 12px">Tip: Include essentials like housing, food, transport, and utilities.</div>
+    </section>
+
+    <!-- GOAL -->
+    <section class="card in-view">
+      <h3>🎯 Your Financial Goal</h3>
+      <label>Describe your goal in detail</label>
+      <textarea id="goalText" placeholder="e.g., Save ₹50,00,000 for a house in 5 years">Buy a house worth ₹50,00,000 in 5 years</textarea>
+      <div class="small" style="margin-top: 8px">Be specific: target amount, timeline, and priority level.</div>
+    </section>
+
+    <!-- RESULT -->
+    <section class="card in-view">
+      <h3>📊 Advisor Insights</h3>
+      <div id="resultCard">Click <strong>Generate Plan</strong> to get your personalized savings and investment strategy.</div>
+
+      <!-- Chart area (PIE chart) -->
+      <div style="margin-top: 16px;">
+        <h4 style="margin: 6px 0 8px 0; color: var(--primary);">Allocation (Pie)</h4>
+        <canvas id="pieChart" style="width:100%;max-height:360px"></canvas>
+      </div>
+
+      <div id="summaryNumbers" style="margin-top:12px;color:var(--muted);font-size:14px"></div>
+
+      <!-- FOLLOW-UP -->
+      <div id="followUpArea" class="expander" style="display: none;">
+        <h4 style="margin: 0 0 12px 0; color: var(--primary);">Refine Your Plan</h4>
+        <div class="row-opts">
+          <div class="chip" data-key="risk">Risk & Allocation</div>
+          <div class="chip" data-key="tax">Tax Savings Tips</div>
+          <div class="chip" data-key="sip">SIP Planner</div>
+          <div class="chip" data-key="emergency">Emergency Fund</div>
+        </div>
+        <div id="followUpResponse" style="margin-top: 12px; display: none; padding: 12px; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0;"></div>
+      </div>
+
+      <!-- CHAT -->
+      <div id="chatSection" style="margin-top: 16px; display: none;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+          <h4 style="margin: 0;">💬 Ask Anything</h4>
+          <button id="toggleChat" class="btn-ghost">Open Chat</button>
+        </div>
+        <div id="chatArea" style="display: none;">
+          <div class="chat-box">
+            <div class="messages" id="messages"></div>
+            <div class="chat-input">
+              <input id="chatInput" type="text" placeholder="e.g., 'What if I want more equity exposure?'"/>
+              <button id="chatSend" class="btn-primary" style="padding: 10px 16px; min-width: 80px;">Send</button>
+            </div>
+            <div class="small" style="margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap;">
+              Quick asks:
+              <button class="btn-ghost" data-prompt="Suggest a balanced portfolio for beginners" style="font-size: 12px; padding: 4px 8px;">Balanced Portfolio</button>
+              <button class="btn-ghost" data-prompt="How to start investing with ₹5,000/month?" style="font-size: 12px; padding: 4px 8px;">Start Small</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ACTIONS -->
+      <div id="actionsArea" class="expander" style="display: none;">
+        <h4 style="margin: 0 0 12px 0; color: var(--primary);">Next Steps</h4>
+        <div class="action-list">
+          <div class="action-step" id="shortTerm">
+            <strong>Immediate (0–3 Months)</strong>
+            <ul id="shortList"></ul>
+          </div>
+          <div class="action-step" id="longTerm">
+            <strong>Ongoing (3+ Months)</strong>
+            <ul id="longList"></ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="generate-wrap">
+        <div class="generate-note">
+          <h4>Personal Finance Advisor</h4>
+          <div class="small">Tailored, balanced recommendations with a focus on long-term growth and tax efficiency.</div>
+        </div>
+        <button id="generateBtn" class="btn-primary"><span id="btnContent">✨ Generate Plan</span></button>
+      </div>
+    </section>
+
+    <footer>Powered by advanced planning tools • Always consult a professional for personalized advice.</footer>
+  </div>
+
+<script>
+  // ======= State & elements =======
+  const otherIncomes = [];
+  const expenses = [];
+
+  const otherIncomesList = document.getElementById("otherIncomesList");
+  const expensesList = document.getElementById("expensesList");
+  const generateBtn = document.getElementById("generateBtn");
+  const btnContent = document.getElementById("btnContent");
+  const resultCard = document.getElementById("resultCard");
+
+  const followUpArea = document.getElementById("followUpArea");
+  const followUpResponse = document.getElementById("followUpResponse");
+  const actionsArea = document.getElementById("actionsArea");
+  const shortList = document.getElementById("shortList");
+  const longList = document.getElementById("longList");
+
+  // chat
+  const chatSection = document.getElementById("chatSection");
+  const toggleChat = document.getElementById("toggleChat");
+  const chatArea = document.getElementById("chatArea");
+  const messagesEl = document.getElementById("messages");
+  const chatInput = document.getElementById("chatInput");
+  const chatSend = document.getElementById("chatSend");
+
+  // chart
+  let pieChart = null;
+  const pieCtx = document.getElementById('pieChart').getContext('2d');
+
+  // utils
+  function formatCurrency(v){
+    if(isNaN(v) || v===null) return "0";
+    return Number(v).toLocaleString('en-IN');
+  }
+  function escapeHTML(str){ return String(str||"").replace(/[&<>"']/g, c=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c] || c)); }
+
+  // ======= Render lists =======
+  function renderList() {
+    // incomes
+    otherIncomesList.innerHTML = "";
+    otherIncomes.forEach((it, idx) => {
+      const div = document.createElement("div");
+      div.className = "list-item";
+      div.innerHTML = `
+        <div style="display: flex; gap: 12px; align-items: center; flex: 1;">
+          <div class="li-icon">₹</div>
+          <div class="list-meta">
+            <div><strong>${escapeHTML(it.name || "Other Income")}</strong></div>
+            <div class="small">Monthly recurring</div>
+          </div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <div class="list-amount">₹${formatCurrency(it.amount)}</div>
+          <button class="remove-btn" data-type="income" data-idx="${idx}">×</button>
+        </div>`;
+      otherIncomesList.appendChild(div);
+    });
+
+    // expenses
+    expensesList.innerHTML = "";
+    expenses.forEach((it, idx) => {
+      const div = document.createElement("div");
+      div.className = "list-item";
+      div.innerHTML = `
+        <div style="display: flex; gap: 12px; align-items: center; flex: 1;">
+          <div class="li-icon" style="background: linear-gradient(135deg, #ef4444, #dc2626);">₹</div>
+          <div class="list-meta">
+            <div><strong>${escapeHTML(it.name || "Expense")}</strong></div>
+            <div class="small">Monthly</div>
+          </div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <div class="list-amount">₹${formatCurrency(it.amount)}</div>
+          <button class="remove-btn" data-type="expense" data-idx="${idx}">×</button>
+        </div>`;
+      expensesList.appendChild(div);
+    });
+
+    // remove handlers
+    document.querySelectorAll(".remove-btn").forEach(btn => {
+      btn.onclick = () => {
+        const idx = Number(btn.dataset.idx);
+        if (btn.dataset.type === 'income') otherIncomes.splice(idx, 1);
+        else expenses.splice(idx, 1);
+        renderList();
+      };
+    });
+  }
+
+  document.getElementById("addIncomeBtn").addEventListener("click", () => {
+    const name = document.getElementById("otherIncomeName").value.trim();
+    const amount = Number(document.getElementById("otherIncomeAmount").value) || 0;
+    if (!name) { document.getElementById("otherIncomeName").focus(); return; }
+    otherIncomes.push({ name, amount });
+    document.getElementById("otherIncomeName").value = ""; document.getElementById("otherIncomeAmount").value = "";
+    renderList();
+  });
+  document.getElementById("addExpenseBtn").addEventListener("click", () => {
+    const name = document.getElementById("expenseName").value.trim();
+    const amount = Number(document.getElementById("expenseAmount").value) || 0;
+    if (!name) { document.getElementById("expenseName").focus(); return; }
+    expenses.push({ name, amount });
+    document.getElementById("expenseName").value = ""; document.getElementById("expenseAmount").value = "";
+    renderList();
+  });
+
+  // ======= Scroll reveal =======
+  const revealItems = document.querySelectorAll('.card');
+  const observerOptions = { threshold: 0.1 };
+  const revealObserver = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('in-view');
+        revealObserver.unobserve(entry.target);
+      }
+    });
+  }, observerOptions);
+  revealItems.forEach((el) => revealObserver.observe(el));
+
+  // ======= Generation =======
+  function setGenerating(is) {
+    if (is) {
+      generateBtn.disabled = true;
+      btnContent.innerHTML = '<span class="spinner"></span> Generating...';
+    } else {
+      generateBtn.disabled = false;
+      btnContent.textContent = '✨ Generate Plan';
+    }
+  }
+
+  let hasGeneratedResponse = false;
+
+  generateBtn.addEventListener("click", async () => {
+    setGenerating(true);
+    hasGeneratedResponse = false;
+    resultCard.textContent = "Analyzing your details...";
+    followUpArea.style.display = "none";
+    followUpResponse.style.display = "none";
+    actionsArea.style.display = "none";
+    chatSection.style.display = "none";
+
+    const salaryFile = document.getElementById("salaryFile");
+    const payload = {
+      age: Number(document.getElementById("age").value || 0),
+      marital_status: document.getElementById("marital").value,
+      children: Number(document.getElementById("children").value || 0),
+      monthly_income_manual: Number(document.getElementById("salaryManual").value || 0),
+      other_incomes: otherIncomes,
+      expenses: Object.fromEntries(expenses.map(e => [e.name, e.amount])),
+      goal: document.getElementById("goalText").value
+    };
+
+    const form = new FormData();
+    form.append("payload", JSON.stringify(payload));
+    if (salaryFile && salaryFile.files && salaryFile.files.length > 0) form.append("salary_file", salaryFile.files[0]);
+
+    try {
+      const resp = await fetch("/generate", { method: 'POST', body: form });
+      const data = await resp.json();
+
+      if (data && data.plan) {
+        resultCard.innerHTML = `<pre style="white-space: pre-wrap; margin: 0;">${escapeHTML(data.plan)}</pre>`;
+        hasGeneratedResponse = true;
+      } else if (data && data.error) {
+        resultCard.textContent = "Error: " + data.error;
+        hasGeneratedResponse = false;
+      } else {
+        // fallback offline plan
+        resultCard.innerHTML = `<pre style="white-space: pre-wrap; margin: 0;">${escapeHTML(offlineDetailedPlan(payload))}</pre>`;
+        hasGeneratedResponse = true;
+      }
+
+      // if allocations meta available, render pie chart
+      if (data && data.meta && data.meta.allocations && Object.keys(data.meta.allocations).length > 0) {
+        renderPieChart(data.meta);
+      } else {
+        // clear chart if no meta
+        if (pieChart) { pieChart.destroy(); pieChart = null; }
+        document.getElementById('summaryNumbers').innerHTML = "";
+      }
+
+    } catch (err) {
+      resultCard.innerHTML = `<pre style="white-space: pre-wrap; margin: 0;">${escapeHTML(offlineDetailedPlan(payload))}</pre>`;
+      hasGeneratedResponse = true;
+      if (pieChart) { pieChart.destroy(); pieChart = null; }
+    } finally {
+      setGenerating(false);
+      if (hasGeneratedResponse) {
+        setTimeout(() => { 
+          followUpArea.style.display = "block"; 
+          actionsArea.style.display = "block"; 
+          chatSection.style.display = "block"; 
+        }, 300);
+        populateActions(payload);
+        hookupFollowUp(payload);
+      }
+      setTimeout(() => { resultCard.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 300);
+    }
+  });
+
+  // ======= Offline plan (simple) =======
+  function offlineDetailedPlan(inputs) {
+    const salary = Number(inputs.monthly_income_manual || 0);
+    const otherTotal = (inputs.other_incomes || []).reduce((s, i) => s + Number(i.amount || 0), 0);
+    const expenseEntries = Object.entries(inputs.expenses || {});
+    const categories = expenseEntries.map(([k, v]) => ({ name: k, amount: Number(v) }));
+    const expenseTotal = categories.reduce((s, c) => s + Number(c.amount || 0), 0);
+    const monthlyNet = Math.max(0, salary + otherTotal - expenseTotal);
+    const emergencyTarget = Math.max(1000, expenseTotal) * 6;
+
+    let adv = [];
+    adv.push("Personalized Financial Plan — (Offline fallback)");
+    adv.push("=".repeat(50));
+    adv.push("");
+    adv.push(`Income: Salary ₹${formatCurrency(salary)}, Other ₹${formatCurrency(otherTotal)}`);
+    adv.push(`Expenses: ₹${formatCurrency(expenseTotal)}`);
+    adv.push(`Monthly surplus: ₹${formatCurrency(monthlyNet)}`);
+    adv.push("");
+    adv.push("Quick recommendations:");
+    if (monthlyNet <= 0) {
+      adv.push("- Expenses exceed income. Cut discretionary spends, consider side income.");
+    } else {
+      adv.push(`- Save/build emergency fund: target ₹${formatCurrency(emergencyTarget)}.`);
+      adv.push(`- Start SIP: ₹${formatCurrency(Math.floor(monthlyNet*0.3))}/month.`);
+    }
+    adv.push("");
+    adv.push("(This is a fallback plan when the advisor service is not available.)");
+    return adv.join("\n");
+  }
+
+  // ======= Follow-up chips hooks =======
+  function hookupFollowUp(inputs) {
+    document.querySelectorAll('.chip').forEach(chip => {
+      chip.classList.remove('active');
+      chip.onclick = () => {
+        document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+        chip.classList.add('active');
+        const key = chip.dataset.key;
+        followUpResponse.style.display = "block";
+        followUpResponse.innerHTML = `<div class="small">Preparing insights...</div>`;
+        setTimeout(() => {
+          if (key === 'risk') followUpResponse.innerHTML = generateRiskFollowUp(inputs);
+          else if (key === 'tax') followUpResponse.innerHTML = generateTaxFollowUp(inputs);
+          else if (key === 'sip') followUpResponse.innerHTML = generateSipFollowUp(inputs);
+          else if (key === 'emergency') followUpResponse.innerHTML = generateEmergencyFollowUp(inputs);
+        }, 350);
+      };
+    });
+  }
+
+  function generateRiskFollowUp(inputs) {
+    const age = Number(inputs.age || 30);
+    const risk = age < 35 ? 'Moderate' : age < 50 ? 'Balanced' : 'Conservative';
+    return `<strong>Risk Profile: ${risk}</strong><br>
+    • Based on age ${age} and goal horizon.<br>
+    • Suggested Tilt: Equity ${risk === 'Moderate' ? '35%' : risk === 'Balanced' ? '25%' : '10%'} | Debt 40% | Hybrid 25% | Liquid 5%.<br>
+    • Tip: Revisit allocation yearly.`;
+  }
+
+  function generateTaxFollowUp(inputs) {
+    return `<strong>Tax Tips</strong><br>
+    • 80C: PPF/ELSS/EPF up to ₹1.5L. <br>
+    • 80D: Health insurance premium deductions.<br>
+    • NPS: Consider for retirement & tax benefits.`;
+  }
+
+  function generateSipFollowUp(inputs) {
+    const salary = Number(inputs.monthly_income_manual || 0);
+    const expenseTotal = Object.values(inputs.expenses || {}).reduce((s, v) => s + Number(v || 0), 0);
+    const monthlyNet = Math.max(0, salary - expenseTotal + (inputs.other_incomes||[]).reduce((s,i)=>s+Number(i.amount||0),0));
+    const suggestedSip = Math.floor(monthlyNet * 0.4);
+    return `<strong>SIP Starter Plan</strong><br>
+    • Your Surplus: ₹${formatCurrency(monthlyNet)}<br>
+    • Recommended SIP: ₹${formatCurrency(suggestedSip)}/month<br>
+    • Strategy: Consistent monthly investing across 2-3 funds.`;
+  }
+
+  function generateEmergencyFollowUp(inputs) {
+    const expenseTotal = Object.values(inputs.expenses || {}).reduce((s, v) => s + Number(v || 0), 0);
+    const target = Math.max(5000, expenseTotal) * 6;
+    return `<strong>Emergency Fund</strong><br>
+    • Target: ₹${formatCurrency(target)} (6 months expenses)<br>
+    • Where: High-yield savings / liquid funds<br>
+    • Build: Save ₹${formatCurrency(Math.max(2000, Math.ceil(target / 12)))}/month to hit in 12 months.`;
+  }
+
+  // ======= Actions population =======
+  function populateActions(inputs) {
+    const salary = Number(inputs.monthly_income_manual || 0);
+    const otherTotal = (inputs.other_incomes || []).reduce((s, i) => s + Number(i.amount || 0), 0);
+    const expenseTotal = Object.values(inputs.expenses || {}).reduce((s, v) => s + Number(v || 0), 0);
+    const monthlyNet = Math.max(0, salary + otherTotal - expenseTotal);
+    const suggestedSip = Math.floor(monthlyNet * 0.3);
+
+    shortList.innerHTML = "";
+    [
+      "Track expenses for 1 month using an app.",
+      `Cut 1 discretionary spend by 10% (save ~₹${Math.floor(expenseTotal * 0.1)}).`,
+      "Open a high-interest savings account for buffer."
+    ].forEach(it => {
+      const li = document.createElement('li'); li.textContent = it; shortList.appendChild(li);
+    });
+
+    longList.innerHTML = "";
+    [
+      `Automate SIP of ₹${formatCurrency(suggestedSip)} to a balanced fund.`,
+      "Review portfolio quarterly and rebalance.",
+      "Explore tax-saving options during the financial year."
+    ].forEach(it => {
+      const li = document.createElement('li'); li.textContent = it; longList.appendChild(li);
+    });
+  }
+
+  // ======= Chat =======
+  toggleChat.addEventListener("click", () => {
+    chatArea.style.display = chatArea.style.display === 'none' ? 'block' : 'none';
+    toggleChat.textContent = chatArea.style.display === 'none' ? 'Open Chat' : 'Close Chat';
+  });
+
+  function appendMessage(text, who = 'advisor') {
+    const div = document.createElement('div');
+    div.className = who === 'user' ? 'msg user' : 'msg advisor';
+    div.innerHTML = text;
+    messagesEl.appendChild(div);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+  }
+
+  chatSend.addEventListener("click", sendChatQuery);
+  chatInput.addEventListener("keydown", (e) => { if (e.key === 'Enter') sendChatQuery(); });
+
+  document.querySelectorAll('.btn-ghost[data-prompt]').forEach(b => {
+    b.addEventListener("click", () => { chatInput.value = b.dataset.prompt; sendChatQuery(); });
+  });
+
+  function sendChatQuery() {
+    const txt = chatInput.value.trim();
+    if (!txt) return;
+    appendMessage(escapeHTML(txt), 'user');
+    chatInput.value = '';
+    appendMessage('<em>Thinking...</em>', 'advisor');
+    setTimeout(() => {
+      // simple canned replies (replace with backend chat if desired)
+      const reply = simpleChatReply(txt);
+      // remove the last "Thinking..." advisor message
+      const advMsgs = messagesEl.querySelectorAll('.msg.advisor');
+      if (advMsgs.length) advMsgs[advMsgs.length - 1].remove();
+      appendMessage(escapeHTML(reply), 'advisor');
+    }, 800);
+  }
+
+  function simpleChatReply(q) {
+    const ql = q.toLowerCase();
+    if (ql.includes('sip') || ql.includes('invest')) {
+      return 'For SIPs, start with 20-30% of your surplus in diversified funds. Focus on consistency.';
+    }
+    if (ql.includes('emergency') || ql.includes('save')) {
+      return 'Aim for 3–6 months of expenses in liquid assets. Automate transfers to build it.';
+    }
+    if (ql.includes('tax')) {
+      return 'Use 80C and 80D. ELSS funds can give tax benefits plus growth potential.';
+    }
+    if (ql.includes('allocate') || ql.includes('portfolio')) {
+      return 'Balanced start: 50% debt/hybrid, 30% equity, 20% liquid. Adjust by goal horizon.';
+    }
+    return 'Great question! Share more details like your surplus or risk level for tailored advice.';
+  }
+
+  // ======= Pie chart rendering =======
+  function renderPieChart(meta) {
+    try {
+      const allocations = meta.allocations || {};
+      const labels = Object.keys(allocations);
+      const values = Object.values(allocations).map(v => Number(v || 0));
+
+      // destroy old chart
+      if (pieChart) { pieChart.destroy(); pieChart = null; }
+
+      pieChart = new Chart(pieCtx, {
+        type: 'pie',
+        data: {
+          labels: labels,
+          datasets: [{
+            data: values,
+            borderWidth: 1
+          }]
+        },
+        options: {
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'bottom'
+            },
+            tooltip: {
+              callbacks: {
+                label: function(ctx) {
+                  const v = ctx.raw || 0;
+                  const total = values.reduce((a,b)=>a+b,0) || 1;
+                  const pct = ((v/total)*100).toFixed(1);
+                  return `${ctx.label}: ₹${Number(v).toLocaleString('en-IN')} (${pct}%)`;
+                }
+              }
+            }
+          }
+        }
+      });
+
+      // summary numbers
+      const monthlyIncome = Number(meta.monthly_income || 0);
+      const totalExpenses = Number(meta.total_expenses || 0);
+      const monthlyReq = Number(meta.monthly_required || 0);
+      document.getElementById('summaryNumbers').innerHTML =
+        `<div><strong>Monthly income:</strong> ₹${formatCurrency(monthlyIncome)}</div>
+         <div><strong>Monthly expenses:</strong> ₹${formatCurrency(totalExpenses)}</div>
+         ${ monthlyReq ? `<div><strong>Monthly required to hit goal:</strong> ₹${formatCurrency(monthlyReq)}</div>` : '' }`;
+
+    } catch (e) {
+      console.error("Pie chart render error:", e);
+    }
+  }
+
+  // ======= Init =======
+  renderList();
+</script>
+</body>
+</html>
